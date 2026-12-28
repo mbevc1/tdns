@@ -8,6 +8,8 @@
 package api
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -32,20 +34,37 @@ type Client struct {
 	HTTP        *http.Client
 	Timeout     time.Duration
 	LegacyToken bool // when true, also append `token=` to the query string
+	Insecure    bool // when true, skip TLS certificate verification
 }
 
-// New builds a Client from viper config (host, token, legacy_token, timeout).
+// New builds a Client from viper config (host, token, legacy_token, timeout, insecure).
 func New() *Client {
 	timeout := DefaultTimeout
 	if d := viper.GetDuration("timeout"); d > 0 {
 		timeout = d
 	}
+	insecure := viper.GetBool("insecure")
+	httpClient := &http.Client{Timeout: timeout}
+	if insecure {
+		var transport *http.Transport
+		if dt, ok := http.DefaultTransport.(*http.Transport); ok {
+			transport = dt.Clone()
+		} else {
+			transport = &http.Transport{}
+		}
+		if transport.TLSClientConfig == nil {
+			transport.TLSClientConfig = &tls.Config{}
+		}
+		transport.TLSClientConfig.InsecureSkipVerify = true
+		httpClient.Transport = transport
+	}
 	return &Client{
 		Host:        viper.GetString("host"),
 		Token:       viper.GetString("token"),
 		LegacyToken: viper.GetBool("legacy_token"),
+		Insecure:    insecure,
 		Timeout:     timeout,
-		HTTP:        &http.Client{Timeout: timeout},
+		HTTP:        httpClient,
 	}
 }
 
@@ -109,13 +128,53 @@ func (c *Client) Post(path string, q url.Values, body io.Reader, contentType str
 }
 
 // do is the single chokepoint where transport errors are inspected. It wraps
-// timeout errors in a TimeoutError so the CLI can print a friendly message.
+// timeout errors in a TimeoutError and TLS certificate verification errors in
+// a TLSVerifyError so the CLI can print friendly messages.
 func (c *Client) do(req *http.Request) (*http.Response, error) {
 	resp, err := c.HTTP.Do(req)
-	if err != nil && isTimeout(err) {
-		return resp, &TimeoutError{Timeout: c.Timeout, Err: err}
+	if err != nil {
+		if isTimeout(err) {
+			return resp, &TimeoutError{Timeout: c.Timeout, Err: err}
+		}
+		if isTLSVerifyError(err) {
+			return resp, &TLSVerifyError{Err: err}
+		}
 	}
 	return resp, err
+}
+
+// TLSVerifyError indicates the server's TLS certificate could not be verified.
+type TLSVerifyError struct {
+	Err error
+}
+
+func (e *TLSVerifyError) Error() string {
+	return fmt.Sprintf("%v (use --insecure / -k to skip TLS certificate verification)", e.Err)
+}
+
+func (e *TLSVerifyError) Unwrap() error { return e.Err }
+
+func isTLSVerifyError(err error) bool {
+	if err == nil {
+		return false
+	}
+	var certVerifyErr *tls.CertificateVerificationError
+	if errors.As(err, &certVerifyErr) {
+		return true
+	}
+	var unknownAuthErr x509.UnknownAuthorityError
+	if errors.As(err, &unknownAuthErr) {
+		return true
+	}
+	var certInvalidErr x509.CertificateInvalidError
+	if errors.As(err, &certInvalidErr) {
+		return true
+	}
+	var hostnameErr x509.HostnameError
+	if errors.As(err, &hostnameErr) {
+		return true
+	}
+	return false
 }
 
 // TimeoutError indicates the request exceeded the client timeout.

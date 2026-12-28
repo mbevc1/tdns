@@ -61,16 +61,19 @@ func init() {
 	rootCmd.PersistentFlags().StringP("endpoint", "e", "", "API endpoint (overrides config)")
 	rootCmd.PersistentFlags().BoolP("legacy-token", "L", false, "Also send token as a query parameter (for older servers/endpoints that don't honor Authorization: Bearer)")
 	rootCmd.PersistentFlags().DurationP("timeout", "T", api.DefaultTimeout, "API request timeout (e.g. 5s, 1m)")
+	rootCmd.PersistentFlags().BoolP("insecure", "k", false, "Skip TLS certificate verification (for self-signed certificates)")
 	viper.BindPFlag("token", rootCmd.PersistentFlags().Lookup("token"))
 	viper.BindPFlag("host", rootCmd.PersistentFlags().Lookup("endpoint"))
 	viper.BindPFlag("legacy_token", rootCmd.PersistentFlags().Lookup("legacy-token"))
 	viper.BindPFlag("timeout", rootCmd.PersistentFlags().Lookup("timeout"))
+	viper.BindPFlag("insecure", rootCmd.PersistentFlags().Lookup("insecure"))
 
 	viper.SetEnvPrefix("TDNS")
 	viper.AutomaticEnv()
 
 	viper.SetDefault("token", defaultToken)
 	viper.SetDefault("host", defaultHost)
+	viper.SetDefault("insecure", false)
 
 	viper.SetConfigName("config")
 	viper.SetConfigType("json")

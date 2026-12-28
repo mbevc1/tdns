@@ -43,6 +43,7 @@ Or manually create `config.json` or `~/.tdns/config.json`:
 > [!TIP]
 You can also use:
 - `--token` (`-t`) and `--endpoint` (`-e`) flags
+- `--insecure` (`-k`) flag (or `"insecure": true` in `config.json`, or `TDNS_INSECURE=true`) to skip TLS certificate verification for self-signed certificates
 - Environment variable: `TDNS_API_TOKEN`
 
 ## 💡 Useful commands
