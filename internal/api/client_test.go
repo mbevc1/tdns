@@ -1,6 +1,7 @@
 package api
 
 import (
+	"crypto/tls"
 	"errors"
 	"io"
 	"net/http"
@@ -361,6 +362,7 @@ func TestNewFromViper(t *testing.T) {
 	viper.Set("token", "abc")
 	viper.Set("legacy_token", true)
 	viper.Set("timeout", 7*time.Second)
+	viper.Set("insecure", true)
 
 	c := New()
 	if c.Host != "http://example:5380" {
@@ -372,11 +374,21 @@ func TestNewFromViper(t *testing.T) {
 	if !c.LegacyToken {
 		t.Error("LegacyToken = false, want true")
 	}
+	if !c.Insecure {
+		t.Error("Insecure = false, want true")
+	}
 	if c.Timeout != 7*time.Second {
 		t.Errorf("Timeout = %v, want 7s", c.Timeout)
 	}
 	if c.HTTP == nil || c.HTTP.Timeout != 7*time.Second {
 		t.Errorf("HTTP client timeout not propagated: %+v", c.HTTP)
+	}
+	tr, ok := c.HTTP.Transport.(*http.Transport)
+	if !ok || tr == nil || tr.TLSClientConfig == nil || !tr.TLSClientConfig.InsecureSkipVerify {
+		t.Fatalf("expected InsecureSkipVerify=true on client transport, got %#v", c.HTTP.Transport)
+	}
+	if dt, ok := http.DefaultTransport.(*http.Transport); ok && dt.TLSClientConfig != nil && dt.TLSClientConfig.InsecureSkipVerify {
+		t.Error("http.DefaultTransport was mutated to set InsecureSkipVerify=true")
 	}
 }
 
@@ -390,5 +402,69 @@ func TestNewDefaultsTimeout(t *testing.T) {
 	}
 	if c.HTTP.Timeout != DefaultTimeout {
 		t.Errorf("HTTP.Timeout = %v, want %v", c.HTTP.Timeout, DefaultTimeout)
+	}
+	if c.Insecure {
+		t.Error("Insecure = true, want false by default")
+	}
+	if c.HTTP.Transport != nil {
+		t.Errorf("HTTP.Transport = %#v, want nil by default", c.HTTP.Transport)
+	}
+}
+
+func TestTLSDefaultRejectsSelfSigned(t *testing.T) {
+	viper.Reset()
+	t.Cleanup(viper.Reset)
+
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"status":"ok","response":{}}`))
+	}))
+	defer srv.Close()
+
+	viper.Set("host", srv.URL)
+	viper.Set("insecure", false)
+
+	c := New()
+	_, _, err := c.GetJSON("/api/test", nil)
+	if err == nil {
+		t.Fatal("expected TLS verification error against self-signed server, got nil")
+	}
+	var tlsErr *TLSVerifyError
+	if !errors.As(err, &tlsErr) {
+		t.Fatalf("expected *TLSVerifyError, got %T (%v)", err, err)
+	}
+	if !strings.Contains(tlsErr.Error(), "--insecure") {
+		t.Errorf("TLSVerifyError.Error() = %q, expected hint mentioning --insecure", tlsErr.Error())
+	}
+	var certVerifyErr *tls.CertificateVerificationError
+	if !errors.As(err, &certVerifyErr) {
+		t.Errorf("expected wrapped *tls.CertificateVerificationError, got %T (%v)", tlsErr.Unwrap(), tlsErr.Unwrap())
+	}
+}
+
+func TestTLSInsecureAcceptsSelfSigned(t *testing.T) {
+	viper.Reset()
+	t.Cleanup(viper.Reset)
+
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"status":"ok","response":{"ok":true}}`))
+	}))
+	defer srv.Close()
+
+	viper.Set("host", srv.URL)
+	viper.Set("insecure", true)
+
+	c := New()
+	_, resp, err := c.GetJSON("/api/test", nil)
+	if err != nil {
+		t.Fatalf("expected request with insecure=true to succeed, got: %v", err)
+	}
+	if resp["ok"] != true {
+		t.Errorf("response[ok] = %v, want true", resp["ok"])
+	}
+}
+
+func TestIsTLSVerifyErrorFalseOnNil(t *testing.T) {
+	if isTLSVerifyError(nil) {
+		t.Error("isTLSVerifyError(nil) = true, want false")
 	}
 }
