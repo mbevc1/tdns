@@ -101,7 +101,7 @@ func warnIfPaginatedFilterUnsupported(client *api.Client) {
 	if err != nil || ok {
 		return
 	}
-	fmt.Fprintf(os.Stderr, "⚠️  This server (v%s) filters zones only from v%s onwards, so --name/--type are applied locally to the requested page.\n", version, minServerSideFilterVersion)
+	fmt.Fprintf(os.Stderr, "Warning: this server (v%s) filters zones only from v%s onwards, so --name/--type are applied locally to the requested page.\n", version, minServerSideFilterVersion)
 	fmt.Fprintln(os.Stderr, "Matching zones on other pages are not shown, and the page totals count unfiltered zones. Drop --page/--per-page to filter across all zones.")
 }
 

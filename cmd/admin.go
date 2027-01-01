@@ -238,7 +238,7 @@ var adminCheckUpdateCmd = &cobra.Command{
 		fmt.Printf("%s: %s -> %s\n", bold("Version"), cyan(respData["currentVersion"]), green(respData["updateVersion"]))
 
 		if respData["updateAvailable"].(bool) {
-			fmt.Printf("⚠️  %s\n", bold(red(respData["updateTitle"])))
+			fmt.Printf("%s\n", bold(red(respData["updateTitle"])))
 			fmt.Printf("%s\n\n", respData["updateMessage"])
 			fmt.Printf("Download: %s\n", cyan(respData["downloadLink"]))
 			fmt.Printf("Instructions: %s\n", cyan(respData["instructionsLink"]))

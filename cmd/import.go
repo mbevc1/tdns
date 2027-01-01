@@ -49,7 +49,7 @@ func checkOverwriteZoneSupported(client *api.Client) {
 	ok, version, err := client.ServerAtLeast(minOverwriteZoneVersion)
 	switch {
 	case err != nil:
-		fmt.Fprintf(os.Stderr, "⚠️  Could not verify that the server supports --overwrite-zone (needs v%s+): %v\n", minOverwriteZoneVersion, err)
+		fmt.Fprintf(os.Stderr, "Warning: could not verify that the server supports --overwrite-zone (needs v%s+): %v\n", minOverwriteZoneVersion, err)
 	case !ok:
 		fmt.Fprintf(os.Stderr, "❌ --overwrite-zone requires Technitium DNS Server v%s or later, but the server reports v%s.\n", minOverwriteZoneVersion, version)
 		fmt.Fprintln(os.Stderr, "Older servers ignore the option and would import without clearing the zone.")

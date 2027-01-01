@@ -23,7 +23,7 @@ var initCmd = &cobra.Command{
 
 		// Check if file exists
 		if _, err := os.Stat(configFile); err == nil {
-			fmt.Printf("⚠️  file %s already exists!\n", configFile)
+			fmt.Printf("Warning: file %s already exists!\n", configFile)
 			return
 		}
 
