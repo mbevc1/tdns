@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -466,5 +467,34 @@ func TestTLSInsecureAcceptsSelfSigned(t *testing.T) {
 func TestIsTLSVerifyErrorFalseOnNil(t *testing.T) {
 	if isTLSVerifyError(nil) {
 		t.Error("isTLSVerifyError(nil) = true, want false")
+	}
+}
+
+func TestNewWarnsOnlyWhenInsecure(t *testing.T) {
+	for _, insecure := range []bool{true, false} {
+		viper.Reset()
+		t.Cleanup(viper.Reset)
+		viper.Set("insecure", insecure)
+
+		rp, wp, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		oldStderr := os.Stderr
+		os.Stderr = wp
+		New()
+		os.Stderr = oldStderr
+		wp.Close()
+		out, err := io.ReadAll(rp)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if insecure && !strings.Contains(string(out), "TLS certificate verification is disabled") {
+			t.Errorf("insecure=true: stderr = %q, want a warning", out)
+		}
+		if !insecure && len(out) != 0 {
+			t.Errorf("insecure=false: stderr = %q, want nothing", out)
+		}
 	}
 }

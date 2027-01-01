@@ -16,6 +16,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -46,6 +47,7 @@ func New() *Client {
 	insecure := viper.GetBool("insecure")
 	httpClient := &http.Client{Timeout: timeout}
 	if insecure {
+		fmt.Fprintln(os.Stderr, "Warning: TLS certificate verification is disabled (insecure mode); the connection can be intercepted and your API token stolen.")
 		var transport *http.Transport
 		if dt, ok := http.DefaultTransport.(*http.Transport); ok {
 			transport = dt.Clone()

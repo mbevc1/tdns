@@ -46,6 +46,15 @@ You can also use:
 - `--insecure` (`-k`) flag (or `"insecure": true` in `config.json`, or `TDNS_INSECURE=true`) to skip TLS certificate verification for self-signed certificates
 - Environment variable: `TDNS_API_TOKEN`
 
+> [!WARNING]
+`--insecure` turns off **all** TLS certificate checks, including hostname and
+expiry, not only the check that rejects self-signed certificates. Anyone able to intercept the connection can
+impersonate your server and steal your API token, so use it only on networks you
+trust. `tdns` prints a warning to stderr whenever it is enabled. On Linux, you can
+trust your certificate instead and keep verification on:
+`SSL_CERT_FILE=/path/to/cert.pem tdns list` (the certificate must match the
+endpoint's hostname).
+
 ## 💡 Useful commands
 
 ### Zones
