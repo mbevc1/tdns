@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.1](https://github.com/mbevc1/tdns/compare/v0.9.0...v0.9.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* restore emoji in the insecure mode warning ([7e9de94](https://github.com/mbevc1/tdns/commit/7e9de94be99f52d1f5f5cc9b94210a21588c0dda))
+* restore emoji in the insecure mode warning ([67a815a](https://github.com/mbevc1/tdns/commit/67a815a7e76ad31f4228bcb8367198e851d60474))
+
 ## [0.9.0](https://github.com/mbevc1/tdns/compare/v0.8.3...v0.9.0) (2027-01-01)
 
 
