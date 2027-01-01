@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.9.0](https://github.com/mbevc1/tdns/compare/v0.8.3...v0.9.0) (2027-01-01)
+
+
+### Features
+
+* support bypassing CA check on self signed certificates ([7869143](https://github.com/mbevc1/tdns/commit/786914301b01d711ac540ed23b4199403badcf21))
+* Support bypassing CA check on self signed certificates ([df363c7](https://github.com/mbevc1/tdns/commit/df363c7e6e0623c1ac29e5829589bf8c5e59f018))
+* warn when TLS certificate verification is disabled ([0ad472c](https://github.com/mbevc1/tdns/commit/0ad472c403837914025b041d2807fb66da72bf66))
+* warn when TLS certificate verification is disabled ([95001ac](https://github.com/mbevc1/tdns/commit/95001ac46b63ef8c5ff928497995beaf58b21c84))
+
+
+### Bug Fixes
+
+* drop emoji from the insecure mode warning ([825079b](https://github.com/mbevc1/tdns/commit/825079bc7c3f3a585dbe77f89c8fdc1a87302ca9))
+
 ## [0.8.3](https://github.com/mbevc1/tdns/compare/v0.8.2...v0.8.3) (2026-11-17)
 
 
